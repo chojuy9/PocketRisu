@@ -25,6 +25,7 @@ import {
     sendChatRequest, streamChatRequest, previewChatRequest,
     sendAnthropicChatRequest, streamAnthropicChatRequest, previewAnthropicChatRequest,
     sendGoogleChatRequest, streamGoogleChatRequest, previewGoogleChatRequest,
+    isVertexDeferredPreset,
     runToolLoop,
     type AdapterCacheContext,
     type AdapterChatMessage, type AdapterChatOptions, type AdapterChatResponse,
@@ -650,6 +651,7 @@ function toLogUsage(usage: AdapterUsage | undefined): RequestLogUsage | undefine
 // does not declare the 'streaming' capability, or when the caller opted out
 // (arg.useStreaming === false, e.g. aux/summarization requests).
 function resolvePresetStreaming(preset: ModelPreset, arg: RequestDataArgumentExtended): boolean {
+    if (isVertexDeferredPreset(preset)) return false
     if (arg.forceStreaming) return true
     const caps = preset.profileSnapshot.capabilities
     const supportsStreaming = !caps || caps.includes('streaming')
@@ -765,8 +767,9 @@ async function requestModelPreset(arg:RequestDataArgumentExtended, preset:ModelP
     // (chat already generating) surfaces as an error instead, since falling
     // back would double-generate. All defaults off → proxiedFetch →
     // byte-identical to the previous behavior.
+    const isVertexDeferred = isVertexDeferredPreset(preset)
     const useServerJob = getDatabase().nodeOnlyServerSideRequests === true
-        && !tools && !arg.previewBody
+        && !tools && !arg.previewBody && !isVertexDeferred
     const transportFetch = useServerJob
         ? makeJobFetch({
             realChatId: arg.realChatId ?? genId,
@@ -830,7 +833,7 @@ async function requestModelPreset(arg:RequestDataArgumentExtended, preset:ModelP
     let cache: AdapterCacheContext | undefined
     if (kind === 'google-gemini' && preset.promptCaching?.enabled && mode === 'model'
         && (caps?.includes('cache') ?? false)
-        && !tools && !arg.previewBody
+        && !tools && !arg.previewBody && !isVertexDeferred
         && (cacheAuthKind === 'x-goog-api-key' || cacheAuthKind === 'google-service-account')) {
         const cacheChatKey = getCurrentChat()?.id
         if (cacheChatKey) {

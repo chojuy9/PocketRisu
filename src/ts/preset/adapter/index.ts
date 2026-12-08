@@ -42,5 +42,13 @@ export { parseSseEventBlock, parseSseStream } from './sse'
 export { sendChatRequest, streamChatRequest, previewChatRequest } from './openaiCompatible'
 export { sendAnthropicChatRequest, streamAnthropicChatRequest, previewAnthropicChatRequest } from './anthropicMessages'
 export { sendGoogleChatRequest, streamGoogleChatRequest, previewGoogleChatRequest } from './googleGemini'
+export {
+    isVertexDeferredPreset,
+    deriveVertexInteractionsEndpointUrl,
+    parseInteractionsResponse,
+    previewVertexDeferredRequest,
+    sendVertexDeferredInteractionRequest,
+    streamVertexDeferredInteractionRequest,
+} from './googleInteractions'
 export { runToolLoop } from './toolLoop'
 export type { ToolLoopDeps, ToolStepResult } from './toolLoop'

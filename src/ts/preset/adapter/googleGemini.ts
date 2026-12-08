@@ -6,6 +6,12 @@ import {
     normalizeFetchError,
     normalizeHttpStatus,
 } from './error'
+import {
+    isVertexDeferredPreset,
+    previewVertexDeferredRequest,
+    sendVertexDeferredInteractionRequest,
+    streamVertexDeferredInteractionRequest,
+} from './googleInteractions'
 import { prepareAdapterRequest } from './resolveCredential'
 import { parseSseStream } from './sse'
 import type {
@@ -83,6 +89,9 @@ export async function sendGoogleChatRequest(
     options: AdapterChatOptions,
     credential?: AdapterCredential,
 ): Promise<AdapterChatResponse> {
+    if (isVertexDeferredPreset(preset)) {
+        return sendVertexDeferredInteractionRequest(preset, options, credential)
+    }
     const prepared = await prepareGeminiBody(preset, options, credential, false)
     const cacheTurn = beginCacheTurn(prepared, options, credential)
     const fetchImpl = options.fetchImpl ?? globalThis.fetch
@@ -132,6 +141,10 @@ export async function* streamGoogleChatRequest(
     options: AdapterChatOptions,
     credential?: AdapterCredential,
 ): AsyncGenerator<AdapterChatStreamDelta, void, void> {
+    if (isVertexDeferredPreset(preset)) {
+        yield* streamVertexDeferredInteractionRequest(preset, options, credential)
+        return
+    }
     const prepared = await prepareGeminiBody(preset, options, credential, true)
     const cacheTurn = beginCacheTurn(prepared, options, credential)
     const fetchImpl = options.fetchImpl ?? globalThis.fetch
@@ -198,6 +211,9 @@ export function previewGoogleChatRequest(
     options: AdapterChatOptions,
     credential?: AdapterCredential,
 ): Promise<AdapterPreparedRequest> {
+    if (isVertexDeferredPreset(preset)) {
+        return previewVertexDeferredRequest(preset, options, credential)
+    }
     return prepareGeminiBody(preset, options, credential, false)
 }
 
